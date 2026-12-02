@@ -4,27 +4,27 @@ erDiagram
     OFFICE ||--o{ CAR : "places"
 
     USER {
-        string user_id PK
+        uuid user_id PK
         string *full_name
         string *email
         string phone
     }
     CAR {
-        string car_id PK
-        string office_id FK
+        uuid car_id PK
+        uuid office_id FK
         string *brand
         string *model
-        number *daily_Rate
+        number *daily_rate
     }
     OFFICE {
-        string office_id PK
+        uuid office_id PK
         string *city
         string *address
     }
     BOOKING {
-        string booking_id PK
-        string user_id FK
-        string car_id FK
+        uuid booking_id PK
+        uuid user_id FK
+        uuid car_id FK
         string *start_date
         string *end_date
         number *total_price
