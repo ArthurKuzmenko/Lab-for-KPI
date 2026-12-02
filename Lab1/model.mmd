@@ -1,8 +1,7 @@
 erDiagram
     USER ||--o{ BOOKING : "creates"
     CAR ||--o{ BOOKING : "contains"
-    OFFICE ||--|{ CAR : "places"
-    USER }o--o{ CAR : "USER_CARS"
+    OFFICE ||--o{ CAR : "places"
 
     USER {
         string user_id PK
