@@ -1,0 +1,37 @@
+@startuml
+title SC-05: Відхилення недійсного промокоду зі збереженням базової вартості
+
+actor "Клієнт\n(Client : USER)" as Client
+participant "Сайт\n(BookingUI)" as UI
+participant "Сервіс бронювання\n(BookingController)" as Ctrl
+database "Кеш блокувань\n(LockCache)" as Cache
+database "Довідник промокодів\n(PromoConfig)" as Promo
+
+Client -> UI : applyPromoCode("EXPIRED2025")
+activate UI
+UI -> Ctrl : validateAndApplyPromo(session_id, "EXPIRED2025")
+activate Ctrl
+
+Ctrl -> Promo : getPromoRule("EXPIRED2025")
+activate Promo
+Promo --> Ctrl : promoInvalid(reason: EXPIRED)
+deactivate Promo
+
+alt промокод недійсний або прострочений
+    Ctrl -> Ctrl : keepBasePrice(4000)
+    Ctrl -> Cache : extendOrVerifyLock(car_id)
+    activate Cache
+    Cache --> Ctrl : lockActive(remainingTTL)
+    deactivate Cache
+
+    Ctrl --> UI : promoRejected(4000, "Промокод недійсний або термін його дії вичерпано")
+    UI --> Client : показати помилку та зберегти суму 4000
+else промокод дійсний
+    Ctrl -> Ctrl : recalculateTotal(4000, discount)
+    Ctrl --> UI : updatedPrice(discountedTotal)
+    UI --> Client : оновити суму до сплати
+end
+
+deactivate Ctrl
+deactivate UI
+@enduml

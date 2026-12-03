@@ -1,0 +1,55 @@
+@startuml
+title SC-02: Створення бронювання із застосуванням дійсного промокоду
+
+actor "Клієнт\n(Client : USER)" as Client
+participant "Сайт\n(BookingUI)" as UI
+participant "Сервіс бронювання\n(BookingController)" as Ctrl
+database "Кеш блокувань\n(LockCache)" as Cache
+database "Довідник промокодів\n(PromoConfig)" as Promo
+database "База даних\n(RentalDB)" as DB
+participant "Платіжний шлюз\n(PaymentGateway)" as Pay
+
+Client -> UI : applyPromoCode("KPI2026")
+activate UI
+UI -> Ctrl : validateAndApplyPromo(session_id, "KPI2026")
+activate Ctrl
+
+Ctrl -> Promo : getPromoRule("KPI2026")
+activate Promo
+Promo --> Ctrl : promoValid(discount: 10%)
+deactivate Promo
+
+opt промокод дійсний (isValid == true)
+    Ctrl -> Ctrl : recalculateTotal(4000, 10%) -> 3600
+end
+
+Ctrl --> UI : updatedPrice(3600)
+deactivate Ctrl
+UI --> Client : оновити суму до сплати: 3600
+deactivate UI
+
+Client -> UI : confirmPayment(session_id, 3600)
+activate UI
+UI -> Ctrl : confirmPayment(session_id, 3600)
+activate Ctrl
+
+Ctrl -> Pay : charge(user_id, 3600)
+activate Pay
+Pay --> Ctrl : paymentConfirmed(tx_id)
+deactivate Pay
+
+Ctrl -> DB : insertBooking(booking_id, user_id, car_id, start_date, end_date, 3600)
+activate DB
+DB --> Ctrl : bookingSaved
+deactivate DB
+
+Ctrl -> Cache : releaseLock(car_id)
+activate Cache
+Cache --> Ctrl : lockReleased
+deactivate Cache
+
+Ctrl --> UI : bookingConfirmed(booking_id, 3600)
+deactivate Ctrl
+UI --> Client : відобразити підтвердження бронювання зі знижкою
+deactivate UI
+@enduml
