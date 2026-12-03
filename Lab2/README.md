@@ -1,7 +1,9 @@
-# Лабораторна робота №2: Вимоги та Use Cases (EARS + user stories + Gherkin)
-Система оренди автомобілів (Car Rental System).
+# Лабораторна робота №2: Вимоги та Use Cases (UC + Gherkin + EARS + NFR)
+Система оренди автомобілів (Car Rental System)
+
 ## Структура папки
-* `spec.md` - Актори, вимоги EARS, User Stories, Gherkin, Use Case діаграма (PlantUML) та матриця трасування N:M.
-* `ai/prompts.md` - Історія консультацій та валідації вимог з ШІ.
-* `adr/0001-scenarios.md` - Архітектурні рішення щодо меж сценаріїв (include/extend).
-* `DEFENSE.md` -  Звіт для захисту лабораторної роботи.
+- spec.md- актори, критерії прийняття, поглиблений прецедент UC-2 у форматі Gherkin (4 сценарії), вимоги EARS, NFR, розділ «Поза обсягом», Use Case діаграма (PlantUML) та матриця трасування N:M.
+- diagram.puml та image.png - Вихідний код та зрендерена Use Case діаграма PlantUML.
+- ai/prompts.md - історія консультацій із ШІ та аудит Top-3 розбіжностей.
+- adr/0001-scenarios.md - архітектурні рішення щодо меж сценаріїв (`include`/`extend` та винесення таймера у вимоги).
+- DEFENSE.md - звіт для захисту лабораторної роботи.
