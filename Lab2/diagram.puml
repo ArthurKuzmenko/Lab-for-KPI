@@ -15,15 +15,13 @@ package "Система оренди автомобілів" {
     usecase "UC-4: Застосування промокоду" as UC4
     usecase "UC-5: Скасування бронювання" as UC5
     usecase "UC-6: Обробка видачі/повернення авто" as UC6
-    usecase "UC-7: Автоматичне зняття броні" as UC7
 }
 
 Guest --> UC1
 Client --> UC2
 Client --> UC5
 Manager --> UC6
-UC7 -.-> UC2
 
 UC2 ..> UC3 : <<include>>
-UC2 ..> UC4 : <<extend>>
+UC4 ..> UC2 : <<extend>>
 @enduml
