@@ -1,0 +1,32 @@
+@startuml
+title SC-04: Скасування резервування через відмову або вичерпання часу оплати
+
+actor "Клієнт\n(Client : USER)" as Client
+participant "Сайт\n(BookingUI)" as UI
+participant "Сервіс бронювання\n(BookingController)" as Ctrl
+database "Кеш блокувань\n(LockCache)" as Cache
+participant "Платіжний шлюз\n(PaymentGateway)" as Pay
+
+Client -> UI : submitPayment(session_id)
+activate UI
+UI -> Ctrl : awaitPaymentResult(session_id, car_id)
+activate Ctrl
+
+alt відмова платіжного шлюзу
+    Pay --> Ctrl : paymentDeclined(reason)
+    Ctrl -> Cache : releaseLock(car_id)
+    activate Cache
+    Cache --> Ctrl : lockReleased
+    deactivate Cache
+
+    Ctrl --> UI : paymentFailed(reason)
+    UI --> Client : "Оплату відхилено платіжним шлюзом"
+else вичерпано таймаут 15 хвилин (TTL 900s)
+    Cache -> Ctrl : onKeyExpired(car_id, session_id)
+    Ctrl --> UI : sessionExpired(session_id)
+    UI --> Client : "Час очікування оплати (15 хв) вичерпано"
+end
+
+deactivate Ctrl
+deactivate UI
+@enduml
