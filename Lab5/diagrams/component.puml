@@ -53,7 +53,7 @@ rectangle "Car Rental System" {
   database "LockCache" as Cache
 }
 
-interface "Payments API" as IPay
+interface "Payments API\n(createPaymentSession, charge)" as IPay
 component "PaymentGateway" as Pay <<external>>
 
 ' Взаємодія акторів із системою
@@ -64,15 +64,15 @@ Manager --> UI : UC-6
 ' Вхідний порт UI -> Backend
 UI --( IRest
 IRest -- HTTP_in
-HTTP_in ..> Router
+HTTP_in ..> Router : NFR-02, NFR-04
 
 ' Залежності API -> Services
 Router ..> BookingCtrl
 Router ..> FleetCtrl
 
-BookingCtrl ..> PromoSvc
-BookingCtrl ..> BookingSvc
-FleetCtrl ..> FleetSvc
+BookingCtrl ..> PromoSvc : REQ-04, REQ-07
+BookingCtrl ..> BookingSvc : REQ-01..03, REQ-05..06
+FleetCtrl ..> FleetSvc : UC-6
 
 ' Залежності Services -> Repositories та PSP out
 PromoSvc ..> PromoRepo
@@ -87,11 +87,11 @@ BookingSvc ..> LockRepo
 BookingSvc ..> PSP_out
 
 ' Залежності Repositories -> вихідні порти
-PromoRepo ..> Config_out
+PromoRepo ..> Config_out : SC-02, SC-05
 CarRepo ..> SQL_out
 BookingRepo ..> SQL_out
 UserRepo ..> SQL_out
-LockRepo ..> Cache_out
+LockRepo ..> Cache_out : SC-01, SC-03, SC-04
 
 ' Вихідні порти та підключення контрактів
 Config_out --( IConfig
