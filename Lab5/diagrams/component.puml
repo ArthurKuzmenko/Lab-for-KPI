@@ -1,0 +1,108 @@
+@startuml
+top to bottom direction
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+actor "Гість" as Guest
+actor "Авторизований Клієнт" as Client
+actor "Менеджер філії" as Manager
+
+Guest <|-- Client
+
+rectangle "Car Rental System" {
+  component "BookingUI" as UI
+  interface "REST /api" as IRest
+
+  component "RentalBackend" as Backend {
+    portin "HTTP in" as HTTP_in
+
+    package "API" {
+      component "Router" as Router
+      component "BookingController" as BookingCtrl
+      component "FleetController" as FleetCtrl
+    }
+
+    package "Services" {
+      component "PromoService" as PromoSvc
+      component "FleetService" as FleetSvc
+      component "BookingService" as BookingSvc
+    }
+
+    package "Repositories" {
+      component "PromoRepository" as PromoRepo
+      component "CarRepository" as CarRepo
+      component "BookingRepository" as BookingRepo
+      component "UserRepository" as UserRepo
+      component "LockRepository" as LockRepo
+    }
+
+    portout "Config out" as Config_out
+    portout "SQL out" as SQL_out
+    portout "Cache out" as Cache_out
+    portout "PSP out" as PSP_out
+  }
+
+  interface "Promo Config API" as IConfig
+  interface "SQL" as ISql
+  interface "Cache API" as ICache
+
+  artifact "PromoConfig" as Promo
+  database "RentalDB\n(PostgreSQL)" as DB
+  database "LockCache" as Cache
+}
+
+interface "Payments API" as IPay
+component "PaymentGateway" as Pay <<external>>
+
+' Взаємодія акторів із системою
+Guest --> UI : UC-1
+Client --> UI : UC-2..UC-5
+Manager --> UI : UC-6
+
+' Вхідний порт UI -> Backend
+UI --( IRest
+IRest -- HTTP_in
+HTTP_in ..> Router
+
+' Залежності API -> Services
+Router ..> BookingCtrl
+Router ..> FleetCtrl
+
+BookingCtrl ..> PromoSvc
+BookingCtrl ..> BookingSvc
+FleetCtrl ..> FleetSvc
+
+' Залежності Services -> Repositories та PSP out
+PromoSvc ..> PromoRepo
+
+FleetSvc ..> CarRepo
+FleetSvc ..> BookingRepo
+
+BookingSvc ..> CarRepo
+BookingSvc ..> BookingRepo
+BookingSvc ..> UserRepo
+BookingSvc ..> LockRepo
+BookingSvc ..> PSP_out
+
+' Залежності Repositories -> вихідні порти
+PromoRepo ..> Config_out
+CarRepo ..> SQL_out
+BookingRepo ..> SQL_out
+UserRepo ..> SQL_out
+LockRepo ..> Cache_out
+
+' Вихідні порти та підключення контрактів
+Config_out --( IConfig
+IConfig -- Promo
+
+SQL_out --( ISql
+ISql -- DB
+
+Cache_out --( ICache
+ICache -- Cache
+
+PSP_out --( IPay
+IPay -- Pay
+@enduml
