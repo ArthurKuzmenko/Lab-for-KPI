@@ -18,4 +18,4 @@
 
 > "я оновив опис модулів і критерії прийняття в spec.md закріпив роботу з сутністю OFFICE за CarRepository і прямий виклик порту PSP out з BookingService, обнови component.puml додай методи createPaymentSession, charge к інтерфейсу Payments API і нанеси мітки трасування NFR-02,NFR-04,REQ-01...REQ-07 та SC-01...SC-05 на залежності без перетину ліній"
 
-**Відповідь ШІ та фіксація:** додано сигнатури операцій до інтерфейсу `Payments API`, нанесено мітки трасування вимог і сценаріїв на стрілки залежностей у `Lab5/diagrams/component.puml` та перерендерено `Lab5/diagrams/component.png` (коміт `fa76de2` із трейлером `Co-Authored-By`).
+**Відповідь ШІ та фіксація:** додано сигнатури операцій до інтерфейсу `Payments API`, нанесено мітки трасування вимог і сценаріїв на стрілки залежностей у `Lab5/diagrams/component.puml` та перерендерено `Lab5/diagrams/component.png` (коміт `aa32043` із трейлером `Co-Authored-By`).
