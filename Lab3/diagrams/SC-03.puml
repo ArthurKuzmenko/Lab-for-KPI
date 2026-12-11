@@ -1,0 +1,42 @@
+@startuml SC-03
+title SC-03: Відхилення бронювання через стан гонки
+autonumber
+
+actor "Client : USER" as Client
+participant "BookingUI" as UI
+control "BookingController" as Ctrl
+database "LockCache" as Cache
+database "RentalDB" as DB
+
+Client -> UI : selectCarAndDates(car_id, office_id, start_date, end_date)
+activate UI
+
+UI -> Ctrl : initiateBooking(user_id, car_id, office_id, start_date, end_date)
+activate Ctrl
+
+Ctrl -> Cache : tryAcquireLock(car_id, start_date, end_date, 900s)
+activate Cache
+Cache --> Ctrl : lockStatus
+deactivate Cache
+
+alt слот уже заблоковано в кеші: lockStatus == locked
+    Ctrl --> UI : slotUnavailable(409 Conflict)
+    UI --> Client : повідомити, що авто щойно зарезервовано
+else в кеші чисто, але запис з'явився в БД: lockStatus == acquired
+    Ctrl -> DB : checkBookingOverlap(car_id, start_date, end_date)
+    activate DB
+    DB --> Ctrl : hasOverlap
+    deactivate DB
+
+    Ctrl -> Cache : releaseLock(car_id, start_date, end_date)
+    activate Cache
+    Cache --> Ctrl : released
+    deactivate Cache
+
+    Ctrl --> UI : slotUnavailable(409 Conflict)
+    UI --> Client : повідомити про недоступність обраних дат
+end
+
+deactivate Ctrl
+deactivate UI
+@enduml

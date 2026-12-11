@@ -1,0 +1,61 @@
+@startuml SC-01
+title SC-01: Успішне створення бронювання та оплата оренди
+autonumber
+
+actor "Client : USER" as Client
+participant "BookingUI" as UI
+control "BookingController" as Ctrl
+database "LockCache" as Cache
+database "RentalDB" as DB
+entity "PaymentGateway" as PG
+
+Client -> UI : selectCarAndDates(car_id, office_id, start_date, end_date)
+activate UI
+
+UI -> Ctrl : initiateBooking(user_id, car_id, office_id, start_date, end_date)
+activate Ctrl
+
+Ctrl -> Cache : tryAcquireLock(car_id, start_date, end_date, 900s)
+activate Cache
+Cache --> Ctrl : lockStatus
+deactivate Cache
+
+Ctrl -> DB : checkBookingOverlap(car_id, start_date, end_date)
+activate DB
+DB --> Ctrl : hasOverlap
+deactivate DB
+
+alt слот вільний: lockStatus == acquired && hasOverlap == false
+    Ctrl -> Ctrl : calculateBasePrice(car_id, start_date, end_date)
+    
+    Ctrl -> PG : charge(user_id, total_price)
+    activate PG
+    PG --> Ctrl : paymentConfirmed
+    deactivate PG
+
+    Ctrl -> DB : insertBooking(user_id, car_id, office_id, start_date, end_date, total_price)
+    activate DB
+    DB --> Ctrl : booking_id
+    deactivate DB
+
+    Ctrl -> Cache : releaseLock(car_id, start_date, end_date)
+    activate Cache
+    Cache --> Ctrl : released
+    deactivate Cache
+
+    Ctrl --> UI : bookingConfirmed(booking_id, total_price)
+    UI --> Client : відобразити підтвердження та чек
+else слот зайнятий: lockStatus == locked || hasOverlap == true
+    opt тимчасове блокування було встановлено (lockStatus == acquired)
+        Ctrl -> Cache : releaseLock(car_id, start_date, end_date)
+        activate Cache
+        Cache --> Ctrl : released
+        deactivate Cache
+    end
+    Ctrl --> UI : slotUnavailable(409 Conflict)
+    UI --> Client : повідомити про недоступність авто
+end
+
+deactivate Ctrl
+deactivate UI
+@enduml

@@ -1,0 +1,42 @@
+@startuml SC-04
+title SC-04: Скасування резервування через відмову або вичерпання часу оплати
+autonumber
+
+actor "Client : USER" as Client
+participant "BookingUI" as UI
+control "BookingController" as Ctrl
+database "LockCache" as Cache
+entity "PaymentGateway" as PG
+
+Client -> UI : submitPayment(session_id)
+activate UI
+
+UI -> Ctrl : processPayment(session_id, user_id, car_id, start_date, end_date, total_price)
+activate Ctrl
+
+Ctrl -> PG : charge(user_id, total_price)
+activate PG
+
+alt платіжний шлюз відхилив транзакцію
+    PG --> Ctrl : paymentDeclined(reason)
+    deactivate PG
+
+    Ctrl -> Cache : releaseLock(car_id, start_date, end_date)
+    activate Cache
+    Cache --> Ctrl : released
+    deactivate Cache
+
+    Ctrl --> UI : paymentFailed(reason)
+    UI --> Client : показати помилку оплати та причину відмови
+else спливли 15 хвилин очікування (TTL 900s)
+    Cache -> Cache : expireKey(car_id, start_date, end_date)
+    Cache -> Ctrl : onKeyExpired(car_id, start_date, end_date, session_id)
+    
+    Ctrl -> Ctrl : closeSession(session_id)
+    Ctrl --> UI : sessionExpired(408 Timeout)
+    UI --> Client : повідомити про завершення часу резервування
+end
+
+deactivate Ctrl
+deactivate UI
+@enduml

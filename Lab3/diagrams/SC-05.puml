@@ -1,0 +1,46 @@
+@startuml SC-05
+title SC-05: Відхилення недійсного промокоду зі збереженням базової вартості
+autonumber
+
+actor "Client : USER" as Client
+participant "BookingUI" as UI
+control "BookingController" as Ctrl
+collections "PromoConfig" as Promo
+database "LockCache" as Cache
+
+Client -> UI : enterPromoCode(promo_code)
+activate UI
+
+UI -> Ctrl : validateAndApplyPromo(session_id, promo_code)
+activate Ctrl
+
+Ctrl -> Promo : getPromoRule(promo_code)
+activate Promo
+Promo --> Ctrl : promoStatus
+deactivate Promo
+
+alt промокод недійсний або прострочений: promoStatus == invalid
+    Ctrl -> Ctrl : keepBasePrice(base_price)
+
+    Ctrl -> Cache : extendOrVerifyLock(car_id, start_date, end_date)
+    activate Cache
+    Cache --> Ctrl : lockStatus
+    deactivate Cache
+
+    Ctrl --> UI : promoRejected(base_price, reason)
+    UI --> Client : показати помилку промокоду та зберегти базову ціну
+else промокод дійсний: promoStatus == valid
+    Ctrl -> Ctrl : recalculatePrice(base_price, discount)
+
+    Ctrl -> Cache : extendOrVerifyLock(car_id, start_date, end_date)
+    activate Cache
+    Cache --> Ctrl : lockStatus
+    deactivate Cache
+
+    Ctrl --> UI : updatedPrice(new_total)
+    UI --> Client : оновити вартість зі знижкою
+end
+
+deactivate Ctrl
+deactivate UI
+@enduml

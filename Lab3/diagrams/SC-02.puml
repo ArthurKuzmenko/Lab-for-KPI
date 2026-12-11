@@ -1,0 +1,56 @@
+@startuml SC-02
+title SC-02: Створення бронювання з застосуванням дійсного промокоду
+autonumber
+
+actor "Client : USER" as Client
+participant "BookingUI" as UI
+control "BookingController" as Ctrl
+database "LockCache" as Cache
+collections "PromoConfig" as Promo
+database "RentalDB" as DB
+entity "PaymentGateway" as PG
+
+Client -> UI : enterPromoCode(KPI2026)
+activate UI
+
+opt клієнт застосовує промокод
+    UI -> Ctrl : validateAndApplyPromo(session_id, KPI2026)
+    activate Ctrl
+
+    Ctrl -> Promo : getPromoRule(KPI2026)
+    activate Promo
+    Promo --> Ctrl : promoValid(discount: 10%)
+    deactivate Promo
+
+    Ctrl -> Ctrl : recalculatePrice(4000, 10%)
+
+    Ctrl --> UI : updatedPrice(3600)
+    deactivate Ctrl
+    UI --> Client : оновити вартість у формі (3600)
+end
+
+Client -> UI : confirmPayment()
+UI -> Ctrl : confirmAndPay(session_id, user_id, car_id, office_id, start_date, end_date, 3600)
+activate Ctrl
+
+Ctrl -> PG : charge(user_id, 3600)
+activate PG
+PG --> Ctrl : paymentConfirmed
+deactivate PG
+
+Ctrl -> DB : insertBooking(user_id, car_id, office_id, start_date, end_date, 3600)
+activate DB
+DB --> Ctrl : booking_id
+deactivate DB
+
+Ctrl -> Cache : releaseLock(car_id, start_date, end_date)
+activate Cache
+Cache --> Ctrl : released
+deactivate Cache
+
+Ctrl --> UI : bookingConfirmed(booking_id, 3600)
+deactivate Ctrl
+
+UI --> Client : відобразити підтвердження бронювання
+deactivate UI
+@enduml
