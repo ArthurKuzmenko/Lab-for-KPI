@@ -1,35 +1,44 @@
-@startuml
+@startuml SC-05
 title SC-05: Відхилення недійсного промокоду зі збереженням базової вартості
+autonumber
 
-actor "Клієнт\n(Client : USER)" as Client
-participant "Сайт\n(BookingUI)" as UI
-participant "Сервіс бронювання\n(BookingController)" as Ctrl
-database "Кеш блокувань\n(LockCache)" as Cache
-database "Довідник промокодів\n(PromoConfig)" as Promo
+actor "Client : USER" as Client
+participant "BookingUI" as UI
+control "BookingController" as Ctrl
+collections "PromoConfig" as Promo
+database "LockCache" as Cache
 
-Client -> UI : applyPromoCode("EXPIRED2025")
+Client -> UI : enterPromoCode(promo_code)
 activate UI
-UI -> Ctrl : validateAndApplyPromo(session_id, "EXPIRED2025")
+
+UI -> Ctrl : validateAndApplyPromo(session_id, promo_code)
 activate Ctrl
 
-Ctrl -> Promo : getPromoRule("EXPIRED2025")
+Ctrl -> Promo : getPromoRule(promo_code)
 activate Promo
-Promo --> Ctrl : promoInvalid(reason: EXPIRED)
+Promo --> Ctrl : promoStatus
 deactivate Promo
 
-alt промокод недійсний або прострочений
-    Ctrl -> Ctrl : keepBasePrice(4000)
-    Ctrl -> Cache : extendOrVerifyLock(car_id)
+alt промокод недійсний або прострочений: promoStatus == invalid
+    Ctrl -> Ctrl : keepBasePrice(base_price)
+
+    Ctrl -> Cache : extendOrVerifyLock(car_id, start_date, end_date)
     activate Cache
-    Cache --> Ctrl : lockActive(remainingTTL)
+    Cache --> Ctrl : lockStatus
     deactivate Cache
 
-    Ctrl --> UI : promoRejected(4000, "Промокод недійсний або термін його дії вичерпано")
-    UI --> Client : показати помилку та зберегти суму 4000
-else промокод дійсний
-    Ctrl -> Ctrl : recalculateTotal(4000, discount)
-    Ctrl --> UI : updatedPrice(discountedTotal)
-    UI --> Client : оновити суму до сплати
+    Ctrl --> UI : promoRejected(base_price, reason)
+    UI --> Client : показати помилку промокоду та зберегти базову ціну
+else промокод дійсний: promoStatus == valid
+    Ctrl -> Ctrl : recalculatePrice(base_price, discount)
+
+    Ctrl -> Cache : extendOrVerifyLock(car_id, start_date, end_date)
+    activate Cache
+    Cache --> Ctrl : lockStatus
+    deactivate Cache
+
+    Ctrl --> UI : updatedPrice(new_total)
+    UI --> Client : оновити вартість зі знижкою
 end
 
 deactivate Ctrl

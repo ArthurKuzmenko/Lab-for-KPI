@@ -1,30 +1,40 @@
-@startuml
+@startuml SC-04
 title SC-04: Скасування резервування через відмову або вичерпання часу оплати
+autonumber
 
-actor "Клієнт\n(Client : USER)" as Client
-participant "Сайт\n(BookingUI)" as UI
-participant "Сервіс бронювання\n(BookingController)" as Ctrl
-database "Кеш блокувань\n(LockCache)" as Cache
-participant "Платіжний шлюз\n(PaymentGateway)" as Pay
+actor "Client : USER" as Client
+participant "BookingUI" as UI
+control "BookingController" as Ctrl
+database "LockCache" as Cache
+entity "PaymentGateway" as PG
 
 Client -> UI : submitPayment(session_id)
 activate UI
-UI -> Ctrl : awaitPaymentResult(session_id, car_id)
+
+UI -> Ctrl : processPayment(session_id, user_id, car_id, start_date, end_date, total_price)
 activate Ctrl
 
-alt відмова платіжного шлюзу
-    Pay --> Ctrl : paymentDeclined(reason)
-    Ctrl -> Cache : releaseLock(car_id)
+Ctrl -> PG : charge(user_id, total_price)
+activate PG
+
+alt платіжний шлюз відхилив транзакцію
+    PG --> Ctrl : paymentDeclined(reason)
+    deactivate PG
+
+    Ctrl -> Cache : releaseLock(car_id, start_date, end_date)
     activate Cache
-    Cache --> Ctrl : lockReleased
+    Cache --> Ctrl : released
     deactivate Cache
 
     Ctrl --> UI : paymentFailed(reason)
-    UI --> Client : "Оплату відхилено платіжним шлюзом"
-else вичерпано таймаут 15 хвилин (TTL 900s)
-    Cache -> Ctrl : onKeyExpired(car_id, session_id)
-    Ctrl --> UI : sessionExpired(session_id)
-    UI --> Client : "Час очікування оплати (15 хв) вичерпано"
+    UI --> Client : показати помилку оплати та причину відмови
+else спливли 15 хвилин очікування (TTL 900s)
+    Cache -> Cache : expireKey(car_id, start_date, end_date)
+    Cache -> Ctrl : onKeyExpired(car_id, start_date, end_date, session_id)
+    
+    Ctrl -> Ctrl : closeSession(session_id)
+    Ctrl --> UI : sessionExpired(408 Timeout)
+    UI --> Client : повідомити про завершення часу резервування
 end
 
 deactivate Ctrl
